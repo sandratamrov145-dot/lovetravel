@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TripCard from "@/components/TripCard";
-import { loadCatalog } from "@/lib/data/catalog";
+import { loadCatalog } from "@/lib/data/repository";
 import { BRAND_NAME, getDictionary, isLocale } from "@/lib/i18n";
 
 // Step 1 home: brand hero + upcoming trips. The CMS-driven section order, hide/show,

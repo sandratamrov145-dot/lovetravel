@@ -1,32 +1,30 @@
-// Data access. Pages call only these async functions, so swapping the in-memory
-// test data for Supabase later does not touch any page or component.
-// TODO(step 2): read from Supabase (published release only).
+// Public data access. Pages call only these functions.
+// With DATABASE_URL: published content from Postgres/Supabase. Without it: synthetic TEST data.
 
+import "server-only";
+import { cache } from "react";
 import type { Departure, Hotel, Trip } from "@/lib/domain/types";
+import { hasDatabase } from "@/lib/db";
 import * as sample from "./sample";
 
-export async function listTrips(): Promise<Trip[]> {
-  return sample.trips;
+export interface CatalogEntry {
+  trip: Trip;
+  departures: Departure[];
+  hotels: Hotel[];
 }
 
-export async function getTripBySlug(slug: string): Promise<Trip | null> {
-  return sample.trips.find((t) => t.slug === slug) ?? null;
-}
+/** One load per request, shared by every component that needs the catalog. */
+export const loadCatalog = cache(async (): Promise<CatalogEntry[]> => {
+  if (hasDatabase()) {
+    const { loadPublishedCatalog } = await import("@/lib/content/store");
+    return loadPublishedCatalog();
+  }
+  return sample.trips.map((trip) => {
+    const departures = sample.departures.filter((d) => d.tripId === trip.id);
+    return { trip, departures, hotels: sample.hotels };
+  });
+});
 
-export async function listDepartures(tripId: string): Promise<Departure[]> {
-  return sample.departures.filter((d) => d.tripId === tripId);
-}
-
-export async function listHotels(ids: string[]): Promise<Hotel[]> {
-  const wanted = new Set(ids);
-  return sample.hotels.filter((h) => wanted.has(h.id));
-}
-
-/** All hotels a trip may need, including ones used only in departure overrides. */
-export async function hotelsForTrip(trip: Trip, departures: Departure[]): Promise<Hotel[]> {
-  const ids = [
-    ...trip.stays.map((s) => s.hotelId),
-    ...departures.flatMap((d) => d.stayOverrides.map((o) => o.hotelId).filter((x): x is string => !!x)),
-  ];
-  return listHotels(ids);
+export async function getTripEntryBySlug(slug: string): Promise<CatalogEntry | null> {
+  return (await loadCatalog()).find((e) => e.trip.slug === slug) ?? null;
 }

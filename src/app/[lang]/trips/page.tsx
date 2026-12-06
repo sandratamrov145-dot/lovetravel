@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import TripCard from "@/components/TripCard";
-import { loadCatalog } from "@/lib/data/catalog";
+import { loadCatalog } from "@/lib/data/repository";
 import { getDictionary, isLocale } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/trips">): Promise<Metadata> {

@@ -16,9 +16,15 @@ Next.js 16 (App Router, `src/proxy.ts` instead of middleware) · Tailwind 4 · S
   (card, page, search, PDF, share link, contact message). Never send hidden prices or hidden seat counts to the client.
 - `available = NULL` means unknown, not zero. 0 → full automatically. Freed seats on a full departure stay closed
   until an admin reopens manually (waiting list priority).
-- Pages read data only through `src/lib/data/repository.ts` (currently synthetic TEST data in `sample.ts`).
+- Pages read data only through `src/lib/data/repository.ts`: Postgres when `DATABASE_URL` is set, else synthetic TEST data (`sample.ts`).
+- Trip text lives in the Russian `TripDoc` (`release.source`); he/en in `translation_segment` keyed by source hash.
+  Editing touches only the draft release; publishing flips `content_entity.published_release_id` for all 3 languages at once.
+  Departure dates/prices/seats/flights are operational and live immediately.
+- Admin: `src/app/admin` (own root layout, he/ru UI per admin), writes via `src/app/admin/actions.ts` → `src/lib/admin/store.ts`.
+  Every action calls `requireAdmin()` and validates with zod. Dev login cookie for now; Supabase Auth later.
 - Every visitor-facing string must eventually be CMS-editable; `src/lib/i18n/dictionaries/*` are fallbacks.
 
 ## Commands
 `npm run dev` · `npm test` · `npm run build` · `npx eslint src`
-Schema: `supabase/migrations/`.
+Schema: `supabase/migrations/`. Local DB + seed: `DATABASE_URL=… scripts/db-reset-local.sh`.
+Env: `DATABASE_URL`, `ANTHROPIC_API_KEY` (else mock translator), `ADMIN_SESSION_SECRET`, `ADMIN_DEV_LOGIN`.

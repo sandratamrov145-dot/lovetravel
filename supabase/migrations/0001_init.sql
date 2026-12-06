@@ -26,6 +26,7 @@ create type rating_source as enum ('google', 'tripadvisor', 'booking');
 create table admin (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null,
+  email text not null unique,
   ui_locale admin_locale not null default 'he',
   created_at timestamptz not null default now()
 );
@@ -96,8 +97,10 @@ create table trip (
   flights_included boolean,            -- null = not stated yet
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
-  -- All localized fields (title, summary, description, season estimate, guide language,
-  -- group size, walking note, included/extras, payment terms) live in the release content.
+  -- Everything textual or structural (title, texts, days, stays, per-departure overrides
+  -- of days/stays, departure notes, baggage text) lives in the trip's content release
+  -- document (release.source), so it goes through translation + approval before going live.
+  -- Days and stays keep stable ids inside that document; overrides reference those ids.
 );
 
 create table trip_destination (
@@ -112,20 +115,6 @@ create table trip_category (
   sort_order integer not null default 0,   -- manual order per category
   pinned boolean not null default false,   -- pin per category
   primary key (trip_id, category_id)
-);
-
-create table trip_day (
-  id uuid primary key default gen_random_uuid(), -- stable id referenced by overrides
-  trip_id uuid not null references trip (id) on delete cascade,
-  sort_order integer not null
-);
-
-create table trip_stay (
-  id uuid primary key default gen_random_uuid(), -- stable id referenced by overrides
-  trip_id uuid not null references trip (id) on delete cascade,
-  sort_order integer not null,
-  hotel_id uuid not null references hotel (id),
-  nights integer not null check (nights > 0)
 );
 
 -- ───────────── departures ─────────────
@@ -165,24 +154,6 @@ end $$;
 create trigger departure_auto_full before insert or update on departure
   for each row execute function departure_auto_full();
 
--- Overrides per departure, by stable id. Missing column = inherit; hidden = explicit hide.
-create table departure_day_override (
-  departure_id uuid not null references departure (id) on delete cascade,
-  day_id uuid not null references trip_day (id) on delete cascade,
-  hidden boolean not null default false,
-  primary key (departure_id, day_id)
-  -- localized replacement text lives in release content keyed by (departure_id, day_id)
-);
-
-create table departure_stay_override (
-  departure_id uuid not null references departure (id) on delete cascade,
-  stay_id uuid not null references trip_stay (id) on delete cascade,
-  hotel_id uuid references hotel (id),
-  nights integer check (nights > 0),
-  hidden boolean not null default false,
-  primary key (departure_id, stay_id)
-);
-
 create table flight_segment (
   id uuid primary key default gen_random_uuid(),
   departure_id uuid not null references departure (id) on delete cascade,
@@ -197,26 +168,6 @@ create table flight_segment (
   arrive_local timestamp,   -- wall-clock at the arrival airport
   arrive_tz text not null
 );
-
--- Every override row must belong to the same trip as its departure (spec §3).
-create function check_override_same_trip() returns trigger language plpgsql as $$
-declare dep_trip uuid; item_trip uuid;
-begin
-  select trip_id into dep_trip from departure where id = new.departure_id;
-  if tg_table_name = 'departure_day_override' then
-    select trip_id into item_trip from trip_day where id = new.day_id;
-  else
-    select trip_id into item_trip from trip_stay where id = new.stay_id;
-  end if;
-  if dep_trip is distinct from item_trip then
-    raise exception 'override item belongs to a different trip';
-  end if;
-  return new;
-end $$;
-create trigger day_override_same_trip before insert or update on departure_day_override
-  for each row execute function check_override_same_trip();
-create trigger stay_override_same_trip before insert or update on departure_stay_override
-  for each row execute function check_override_same_trip();
 
 -- ───────────── content releases & translation ─────────────
 -- Content is edited in Russian, auto-translated to he/en per segment, reviewed and
@@ -235,6 +186,7 @@ create table release (
   entity_id uuid not null references content_entity (id) on delete cascade,
   state release_state not null default 'draft',
   version integer not null default 1,
+  source jsonb not null default '{}', -- the Russian source document incl. structure
   scheduled_at timestamptz,      -- articles only; shown to the admin with its time zone
   published_at timestamptz,      -- the real publish moment (shown on articles)
   created_by uuid references admin (id),
