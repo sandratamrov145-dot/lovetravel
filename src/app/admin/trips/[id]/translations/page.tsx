@@ -3,6 +3,7 @@ import { StatusBanner } from "@/components/admin/fields";
 import { adminContext, errorText } from "@/lib/admin/context";
 import { getTranslationReview } from "@/lib/admin/store";
 import { publishProblems, reviewRows } from "@/lib/content/translation";
+import { translationProvider } from "@/lib/content/translator";
 import { TARGET_LOCALES, type TargetLocale } from "@/lib/content/tripDoc";
 import { approveLocaleAction, publishAction, saveSegmentAction, translateAction } from "../../../actions";
 
@@ -26,6 +27,8 @@ export default async function TranslationsPage({ params, searchParams }: PagePro
   const rows = reviewRows(doc, review.segments, locale, review.publishedDoc);
   const visible = showAll ? rows : rows.filter((r) => r.status !== "approved" || r.changedSincePublish);
   const problems = publishProblems(doc, review.segments);
+  const provider = translationProvider();
+  const providerName = { google: "Google Translate", claude: "Claude", mock: "mock" } as const;
   const error = errorText(t, sp.error as string | undefined);
   const qs = (extra: Record<string, string>) => `?${new URLSearchParams({ locale, ...(showAll ? { all: "1" } : {}), ...extra })}`;
   const hidden = (
@@ -53,10 +56,12 @@ export default async function TranslationsPage({ params, searchParams }: PagePro
         <StatusBanner kind="info">{t.tr.noDraft}</StatusBanner>
       ) : (
         <section className="flex flex-wrap items-start gap-4 rounded-lg border border-divider bg-white/60 p-4">
-          <form action={translateAction}>
-            {hidden}
-            <button className="rounded-md border border-action px-4 py-2 text-sm text-action hover:bg-white">{t.tr.translate}</button>
-          </form>
+          {provider && (
+            <form action={translateAction}>
+              {hidden}
+              <button className="rounded-md border border-action px-4 py-2 text-sm text-action hover:bg-white">{t.tr.translate}</button>
+            </form>
+          )}
           <form action={publishAction} className="grid gap-2">
             {hidden}
             <input type="hidden" name="version" value={review.working.version} />
@@ -64,6 +69,7 @@ export default async function TranslationsPage({ params, searchParams }: PagePro
               {t.tr.publish}
             </button>
           </form>
+          <p className="w-full text-xs text-ink/70">{provider ? t.tr.via(providerName[provider]) : t.tr.manualMode}</p>
           <div className="w-full text-sm">
             {problems.length === 0 ? (
               <p className="text-accent">{t.tr.ready}</p>

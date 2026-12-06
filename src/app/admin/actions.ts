@@ -242,7 +242,7 @@ export async function translateAction(formData: FormData) {
     locale,
     translated: String(r.translated),
     failed: String(r.failed),
-    ...(r.mock ? { mock: "1" } : {}),
+    ...(r.provider === "mock" ? { mock: "1" } : {}),
   });
 }
 

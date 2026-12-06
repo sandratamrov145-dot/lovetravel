@@ -27,4 +27,5 @@ Next.js 16 (App Router, `src/proxy.ts` instead of middleware) · Tailwind 4 · S
 ## Commands
 `npm run dev` · `npm test` · `npm run build` · `npx eslint src`
 Schema: `supabase/migrations/`. Local DB + seed: `DATABASE_URL=… scripts/db-reset-local.sh`.
-Env: `DATABASE_URL`, `ANTHROPIC_API_KEY` (else mock translator), `ADMIN_SESSION_SECRET`, `ADMIN_DEV_LOGIN`.
+Env: `DATABASE_URL`, `GOOGLE_TRANSLATE_API_KEY` (preferred) or `ANTHROPIC_API_KEY`; neither → manual translation;
+`TRANSLATOR=mock` for tests; `ADMIN_SESSION_SECRET`, `ADMIN_DEV_LOGIN`.

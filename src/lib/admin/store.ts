@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { currentWorkingRelease, loadSegments, normalizeDoc, type DepartureRow, type ReleaseRow, type TripRow } from "@/lib/content/store";
 import { extractSegments, hashText, TARGET_LOCALES, type DocDeparture, type TargetLocale, type TripDoc } from "@/lib/content/tripDoc";
 import { planTranslation, publishProblems } from "@/lib/content/translation";
-import { getTranslator, MockTranslator, translateInBatches, type GlossaryTerm } from "@/lib/content/translator";
+import { getTranslator, translateInBatches, type GlossaryTerm } from "@/lib/content/translator";
 import type { Currency, FlightDirection, TripStatus } from "@/lib/domain/types";
 
 type Tx = postgres.TransactionSql;
@@ -273,14 +273,16 @@ export async function translateDraft(tripId: string, adminId: string) {
   const sql = db();
   const draft = await sql.begin((tx) => ensureDraft(tx, tripId, adminId));
   const plan = planTranslation(draft.source, await loadSegments(draft.id));
+  const configured = getTranslator();
+  if (!configured) return { translated: 0, failed: 0, provider: null };
+  const { translator, provider, batchSize } = configured;
   const glossary = await loadGlossary();
-  const translator = getTranslator();
   let translated = 0;
   const failed: string[] = [];
 
   for (const locale of TARGET_LOCALES) {
     if (plan[locale].length === 0) continue;
-    const { result, failed: f } = await translateInBatches(translator, plan[locale], locale, glossary);
+    const { result, failed: f } = await translateInBatches(translator, plan[locale], locale, glossary, batchSize);
     failed.push(...f);
     await sql.begin(async (tx) => {
       const [fresh] = await tx<{ source: TripDoc }[]>`select source from release where id = ${draft.id} for update`;
@@ -298,7 +300,7 @@ export async function translateDraft(tripId: string, adminId: string) {
       }
     });
   }
-  return { translated, failed: failed.length, mock: translator instanceof MockTranslator };
+  return { translated, failed: failed.length, provider };
 }
 
 /** A manual edit counts as a translation of the current source; it must still be approved. */
