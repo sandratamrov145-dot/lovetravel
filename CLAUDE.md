@@ -24,6 +24,13 @@ Next.js 16 (App Router, `src/proxy.ts` instead of middleware) · Tailwind 4 · S
   Every action calls `requireAdmin()` and validates with zod. Dev login cookie for now; Supabase Auth later.
 - Every visitor-facing string must eventually be CMS-editable; `src/lib/i18n/dictionaries/*` are fallbacks.
 
+- Catalog/search logic is pure and tested: `src/lib/domain/catalog.ts` (category order: pinned, then per-category manual
+  order; visitor sort overrides pins; missing price sorts last; FX only for ordering) and `src/lib/domain/search.ts`
+  (destination match in any language incl. aliases + descendants; full match = both dates in window and seats for the
+  whole party, NULL seats = not enough; else alternatives: shifted dates, then nearby destinations by distance).
+  Site structure (categories, destinations, thresholds, FX, suggestions) loads via `loadSiteStructure()`.
+  Catalog admin: `src/app/admin/catalogActions.ts` → `src/lib/admin/catalogStore.ts`.
+
 ## Commands
 `npm run dev` · `npm test` · `npm run build` · `npx eslint src`
 Schema: `supabase/migrations/`. Local DB + seed: `DATABASE_URL=… scripts/db-reset-local.sh`.

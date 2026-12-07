@@ -1,32 +1,43 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import TripCard from "@/components/TripCard";
-import { loadCatalog } from "@/lib/data/repository";
-import { getDictionary, isLocale } from "@/lib/i18n";
+import CardGrid from "@/components/catalog/CardGrid";
+import SearchForm from "@/components/catalog/SearchForm";
+import SortControls from "@/components/catalog/SortControls";
+import { loadCatalog, loadSiteStructure } from "@/lib/data/repository";
+import { parsePriceKind, parseSort, sortCards } from "@/lib/domain/catalog";
+import { getDictionary, isLocale, locales } from "@/lib/i18n";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/trips">): Promise<Metadata> {
   const { lang } = await params;
-  return isLocale(lang) ? { title: getDictionary(lang).trips.title } : {};
+  if (!isLocale(lang)) return {};
+  return {
+    title: getDictionary(lang).trips.title,
+    alternates: { canonical: `/${lang}/trips`, languages: Object.fromEntries(locales.map((l) => [l, `/${l}/trips`])) },
+  };
 }
 
-// Step 1 catalog. Search form, sorting and category pages arrive in step 3.
-// Catalog depends on "today" (ended departures drop off) — re-render periodically.
-export const revalidate = 300;
-
-export default async function TripsPage({ params }: PageProps<"/[lang]/trips">) {
+// Catalog: the full search form above the cards, then the cards with a visitor sort.
+export default async function TripsPage({ params, searchParams }: PageProps<"/[lang]/trips">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
+  const sp = await searchParams;
   const t = getDictionary(lang);
-  const catalog = await loadCatalog();
+  const [catalog, site] = await Promise.all([loadCatalog(), loadSiteStructure()]);
+  const sort = parseSort(sp.sort);
+  const priceKind = parsePriceKind(sp.price);
+  const entries = sortCards(
+    catalog.map((e) => ({ ...e, tripId: e.trip.id })),
+    sort,
+    priceKind,
+    site.fxToIls,
+  );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="font-display mb-8 text-4xl font-semibold">{t.trips.title}</h1>
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {catalog.map(({ trip, departures, hotels }) => (
-          <TripCard key={trip.id} trip={trip} departures={departures} hotels={hotels} locale={lang} t={t} />
-        ))}
-      </div>
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-10">
+      <h1 className="font-display text-4xl font-semibold">{t.trips.title}</h1>
+      <SearchForm locale={lang} t={t} destinations={site.destinations} />
+      <SortControls t={t} sort={sort} priceKind={priceKind} action={`/${lang}/trips`} />
+      <CardGrid entries={entries} locale={lang} t={t} />
     </div>
   );
 }

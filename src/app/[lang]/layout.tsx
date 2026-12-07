@@ -4,6 +4,7 @@ import { Playfair_Display, Rubik } from "next/font/google";
 import "../globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { loadSiteStructure, visibleCategories } from "@/lib/data/repository";
 import { BRAND_NAME, getDictionary, isLocale, localeDir, locales } from "@/lib/i18n";
 
 // Rubik covers Latin, Cyrillic and Hebrew; Playfair is used for Latin/Cyrillic headings,
@@ -33,6 +34,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = getDictionary(lang);
+  const categories = visibleCategories((await loadSiteStructure()).categories);
 
   // lang and dir are set on the initial HTML document (spec §2), not patched on the client.
   return (
@@ -41,7 +43,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         <a href="#main" className="skip-link">
           {t.nav.skip}
         </a>
-        <SiteHeader locale={lang} t={t} />
+        <SiteHeader locale={lang} t={t} categories={categories} />
         <main id="main" className="flex-1">
           {children}
         </main>

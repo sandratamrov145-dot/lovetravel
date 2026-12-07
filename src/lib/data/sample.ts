@@ -3,27 +3,56 @@
 // one trip in two categories, two departures on the same trip (one with day/hotel/price/note
 // overrides), a full departure, a trip in planning, two stays and a connecting flight.
 
-import type { Departure, Hotel, Trip } from "@/lib/domain/types";
+import type { Category, Departure, Destination, FxToIls, Hotel, SearchSettings, Trip, TripCategoryLink } from "@/lib/domain/types";
 
 const L = (en: string, ru: string, he: string) => ({ en, ru, he });
 
-export const categories = [
-  { id: "cat-europe", slug: "europe", name: L("Europe", "Европа", "אירופה") },
-  { id: "cat-usa", slug: "usa", name: L("USA", "США", "ארה״ב") },
-  { id: "cat-south-america", slug: "south-america", name: L("South America", "Южная Америка", "דרום אמריקה") },
-  { id: "cat-asia", slug: "asia", name: L("Asia", "Азия", "אסיה") },
-  { id: "cat-france", slug: "france", name: L("France", "Франция", "צרפת"), parentId: "cat-europe" },
-  { id: "cat-christmas", slug: "christmas", name: L("Christmas trips", "Рождественские туры", "טיולי כריסמס") },
+export const categories: Category[] = [
+  { id: "cat-europe", slug: "europe", parentId: null, name: L("Europe", "Европа", "אירופה"), order: 1, visible: true },
+  { id: "cat-usa", slug: "usa", parentId: null, name: L("USA", "США", "ארה״ב"), order: 2, visible: true },
+  { id: "cat-south-america", slug: "south-america", parentId: null, name: L("South America", "Южная Америка", "דרום אמריקה"), order: 3, visible: true },
+  { id: "cat-asia", slug: "asia", parentId: null, name: L("Asia", "Азия", "אסיה"), order: 4, visible: true },
+  { id: "cat-france", slug: "france", parentId: "cat-europe", name: L("France", "Франция", "צרפת"), order: 1, visible: true },
+  { id: "cat-italy", slug: "italy", parentId: "cat-europe", name: L("Italy", "Италия", "איטליה"), order: 2, visible: true },
+  { id: "cat-christmas", slug: "christmas", parentId: "cat-europe", name: L("Christmas trips", "Рождественские туры", "טיולי כריסמס"), order: 3, visible: true },
 ];
 
 /** trip ↔ category with per-category manual order and pin (spec "סדר הכרטיסים בכל קטגוריה"). */
-export const tripCategories = [
+export const tripCategories: TripCategoryLink[] = [
   { tripId: "trip-alsace", categoryId: "cat-europe", order: 1, pinned: false },
   { tripId: "trip-alsace", categoryId: "cat-france", order: 1, pinned: true },
   { tripId: "trip-alsace", categoryId: "cat-christmas", order: 1, pinned: false },
   { tripId: "trip-tuscany", categoryId: "cat-europe", order: 2, pinned: true },
+  { tripId: "trip-tuscany", categoryId: "cat-italy", order: 1, pinned: false },
   { tripId: "trip-japan", categoryId: "cat-asia", order: 1, pinned: false },
 ];
+
+/** Destinations with names/aliases in three languages and coordinates (search matching + distance). */
+export const destinations: Destination[] = [
+  { id: "dest-france", parentId: null, kind: "country", name: L("France", "Франция", "צרפת"), aliases: [], keywords: [], lat: 46.6, lng: 2.4 },
+  { id: "dest-alsace", parentId: "dest-france", kind: "region", name: L("Alsace", "Эльзас", "אלזס"), aliases: [], keywords: ["christmas markets", "рождественские ярмарки", "שווקי חג המולד"], lat: 48.3, lng: 7.44 },
+  { id: "dest-colmar", parentId: "dest-alsace", kind: "city", name: L("Colmar", "Кольмар", "קולמר"), aliases: [], keywords: [], lat: 48.079, lng: 7.358 },
+  { id: "dest-strasbourg", parentId: "dest-alsace", kind: "city", name: L("Strasbourg", "Страсбург", "שטרסבורג"), aliases: ["Strassburg", "סטרסבורג"], keywords: [], lat: 48.573, lng: 7.752 },
+  { id: "dest-paris", parentId: "dest-france", kind: "city", name: L("Paris", "Париж", "פריז"), aliases: ["פאריז"], keywords: [], lat: 48.857, lng: 2.352 },
+  { id: "dest-basel", parentId: null, kind: "city", name: L("Basel", "Базель", "באזל"), aliases: ["Bâle"], keywords: [], lat: 47.56, lng: 7.588 },
+  { id: "dest-italy", parentId: null, kind: "country", name: L("Italy", "Италия", "איטליה"), aliases: [], keywords: [], lat: 42.8, lng: 12.6 },
+  { id: "dest-tuscany", parentId: "dest-italy", kind: "region", name: L("Tuscany", "Тоскана", "טוסקנה"), aliases: ["Toscana"], keywords: [], lat: 43.4, lng: 11.1 },
+  { id: "dest-florence", parentId: "dest-tuscany", kind: "city", name: L("Florence", "Флоренция", "פירנצה"), aliases: ["Firenze"], keywords: [], lat: 43.77, lng: 11.256 },
+  { id: "dest-japan", parentId: null, kind: "country", name: L("Japan", "Япония", "יפן"), aliases: [], keywords: [], lat: 36.2, lng: 138.25 },
+  { id: "dest-kyoto", parentId: "dest-japan", kind: "city", name: L("Kyoto", "Киото", "קיוטו"), aliases: [], keywords: ["sakura", "сакура", "סאקורה"], lat: 35.011, lng: 135.768 },
+];
+
+/** Admin search thresholds (spec "גבולות להצעת חלופות"). TEST values. */
+export const searchSettings: SearchSettings = { maxDistanceKm: 250, maxWeekShift: 3 };
+
+/** TEST exchange rates (ILS per unit), for sorting only. */
+export const fxToIls: FxToIls = { ILS: 1, USD: 3.7, EUR: 4.0 };
+
+/** Mobile search screen: destinations suggested before typing, and recommended trips (manual order). */
+export const searchSuggestions = {
+  destinationIds: ["dest-alsace", "dest-tuscany", "dest-japan", "dest-paris"],
+  tripIds: ["trip-alsace", "trip-tuscany"],
+};
 
 export const hotels: Hotel[] = [
   {

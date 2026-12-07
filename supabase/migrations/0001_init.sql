@@ -55,7 +55,7 @@ create table exchange_rate (
 create table destination (
   id uuid primary key default gen_random_uuid(),
   parent_id uuid references destination (id),
-  kind text not null default 'city',             -- city / country / region
+  kind text not null default 'city' check (kind in ('country', 'region', 'city')),
   name jsonb not null,                           -- display name per locale
   aliases text[] not null default '{}',          -- names in he/ru/en for matching ("פריז", "Париж", "Paris")
   keywords text[] not null default '{}',

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const SEGMENTS = ["", "/departures", "/translations", "/preview"];
+const SEGMENTS = ["", "/departures", "/catalog", "/translations", "/preview"];
 
 export default function TripTabs({ base, labels }: { base: string; labels: string[] }) {
   const pathname = usePathname();

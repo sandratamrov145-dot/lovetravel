@@ -3,7 +3,21 @@
 
 import "server-only";
 import { db } from "@/lib/db";
-import type { Currency, Departure, FlightSegment, Hotel, Localized, RegistrationState, TripStatus } from "@/lib/domain/types";
+import type {
+  Category,
+  Currency,
+  Departure,
+  Destination,
+  DestinationKind,
+  FlightSegment,
+  FxToIls,
+  Hotel,
+  Localized,
+  RegistrationState,
+  SearchSettings,
+  TripCategoryLink,
+  TripStatus,
+} from "@/lib/domain/types";
 import { buildTrip, emptyTripDoc, type TripDoc } from "./tripDoc";
 import { textsForBuild, type StoredSegment } from "./translation";
 import type { TargetLocale } from "./tripDoc";
@@ -174,11 +188,12 @@ export async function loadPublishedCatalog() {
     order by t.created_at`;
   const { deps, flights } = await loadDepartureRows(rows.map((r) => r.id));
   const hotels = await loadHotels();
+  const destOf = await loadTripDestinations(rows.map((r) => r.id));
   return Promise.all(
     rows.map(async (row) => {
       const doc = normalizeDoc(row.source);
       const texts = textsForBuild(doc, await loadSegments(row.release_id), { includeDrafts: false });
-      const { trip, departureContent } = buildTrip(row, doc, texts);
+      const { trip, departureContent } = buildTrip({ ...row, destinationIds: destOf.get(row.id) ?? [] }, doc, texts);
       const departures = toDomainDepartures(
         deps.filter((d) => d.trip_id === row.id),
         flights,
@@ -198,7 +213,8 @@ export async function loadTripForPreview(tripId: string) {
   const release = await currentWorkingRelease(tripId);
   const doc = normalizeDoc(release?.source);
   const texts = release ? textsForBuild(doc, await loadSegments(release.id), { includeDrafts: true }) : {};
-  const { trip, departureContent } = buildTrip(row, doc, texts);
+  const destOf = await loadTripDestinations([tripId]);
+  const { trip, departureContent } = buildTrip({ ...row, destinationIds: destOf.get(tripId) ?? [] }, doc, texts);
   const { deps, flights } = await loadDepartureRows([tripId]);
   const departures = toDomainDepartures(deps, flights, departureContent, { includeUnpublished: true });
   return { trip, departures, hotels: await loadHotels() };
@@ -214,4 +230,47 @@ export async function currentWorkingRelease(tripId: string): Promise<ReleaseRow 
     order by (r.state = 'draft') desc, r.created_at desc
     limit 1`;
   return r ? { ...r, source: normalizeDoc(r.source) } : null;
+}
+
+async function loadTripDestinations(tripIds: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (!tripIds.length) return out;
+  const rows = await db()<{ trip_id: string; destination_id: string }[]>`
+    select trip_id, destination_id from trip_destination where trip_id in ${db()(tripIds)}`;
+  for (const r of rows) out.set(r.trip_id, [...(out.get(r.trip_id) ?? []), r.destination_id]);
+  return out;
+}
+
+/** Categories, trip links, destinations, search thresholds, latest exchange rates and search suggestions. */
+export async function loadSiteStructure() {
+  const sql = db();
+  const [cats, links, dests, settings, fx, items] = await Promise.all([
+    sql<{ id: string; slug: string; parent_id: string | null; name: Localized; sort_order: number; visible: boolean }[]>`
+      select id, slug, parent_id, name, sort_order, visible from category order by sort_order, slug`,
+    sql<{ trip_id: string; category_id: string; sort_order: number; pinned: boolean }[]>`
+      select trip_id, category_id, sort_order, pinned from trip_category`,
+    sql<{ id: string; parent_id: string | null; kind: DestinationKind; name: Localized; aliases: string[]; keywords: string[]; lat: number | null; lng: number | null }[]>`
+      select id, parent_id, kind, name, aliases, keywords, lat, lng from destination`,
+    sql<{ search_max_distance_km: number | null; search_max_week_shift: number | null }[]>`
+      select search_max_distance_km, search_max_week_shift from site_settings limit 1`,
+    sql<{ currency: Currency; to_ils: string }[]>`
+      select distinct on (currency) currency, to_ils from exchange_rate order by currency, rate_date desc`,
+    sql<{ area: string; ref_id: string }[]>`
+      select area, ref_id from display_item where area in ('search_destinations', 'search_trips') and visible order by sort_order`,
+  ]);
+  const categories: Category[] = cats.map((c) => ({ id: c.id, slug: c.slug, parentId: c.parent_id, name: c.name, order: c.sort_order, visible: c.visible }));
+  const tripCategories: TripCategoryLink[] = links.map((l) => ({ tripId: l.trip_id, categoryId: l.category_id, order: l.sort_order, pinned: l.pinned }));
+  const destinations: Destination[] = dests.map((d) => ({ id: d.id, parentId: d.parent_id, kind: d.kind, name: d.name, aliases: d.aliases, keywords: d.keywords, lat: d.lat, lng: d.lng }));
+  const fxToIls: FxToIls = { ILS: 1, ...Object.fromEntries(fx.map((r) => [r.currency, Number(r.to_ils)])) };
+  return {
+    categories,
+    tripCategories,
+    destinations,
+    searchSettings: { maxDistanceKm: settings[0]?.search_max_distance_km ?? null, maxWeekShift: settings[0]?.search_max_week_shift ?? null } satisfies SearchSettings,
+    fxToIls,
+    searchSuggestions: {
+      destinationIds: items.filter((i) => i.area === "search_destinations").map((i) => i.ref_id),
+      tripIds: items.filter((i) => i.area === "search_trips").map((i) => i.ref_id),
+    },
+  };
 }

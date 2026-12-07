@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TripCard from "@/components/TripCard";
-import { loadCatalog } from "@/lib/data/repository";
+import SearchForm from "@/components/catalog/SearchForm";
+import { loadCatalog, loadSiteStructure } from "@/lib/data/repository";
 import { BRAND_NAME, getDictionary, isLocale } from "@/lib/i18n";
 
-// Step 1 home: brand hero + upcoming trips. The CMS-driven section order, hide/show,
-// and the remaining sections (search, Evelina, album, blog, WhatsApp) come in later steps.
+// Home: brand hero, upcoming trips, search. The CMS-driven section order, hide/show,
+// and the remaining sections (Evelina, album, blog, WhatsApp) come in later steps.
 // Catalog depends on "today" (ended departures drop off) — re-render periodically.
 export const revalidate = 300;
 
@@ -13,7 +14,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = getDictionary(lang);
-  const catalog = await loadCatalog();
+  const [catalog, site] = await Promise.all([loadCatalog(), loadSiteStructure()]);
 
   return (
     <>
@@ -49,6 +50,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <TripCard key={trip.id} trip={trip} departures={departures} hotels={hotels} locale={lang} t={t} />
           ))}
         </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-12" aria-labelledby="home-search">
+        <h2 id="home-search" className="font-display mb-4 text-3xl font-semibold">
+          {t.search.title}
+        </h2>
+        <SearchForm locale={lang} t={t} destinations={site.destinations} />
       </section>
     </>
   );

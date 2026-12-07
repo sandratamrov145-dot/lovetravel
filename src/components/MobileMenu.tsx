@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 interface Item {
   href: string;
   label: string;
+  nested?: boolean;
 }
 
 /** Tap-to-open menu for narrow screens. Escape closes it and returns focus to the toggle. */
@@ -26,7 +27,7 @@ export default function MobileMenu({ items, openLabel, closeLabel }: { items: It
   }, [open]);
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         ref={toggleRef}
         type="button"
@@ -41,10 +42,10 @@ export default function MobileMenu({ items, openLabel, closeLabel }: { items: It
         </svg>
       </button>
       {open && (
-        <ul id="mobile-menu" className="absolute inset-x-0 top-full border-b border-divider bg-page px-4 py-2 shadow-sm">
+        <ul id="mobile-menu" className="absolute inset-x-0 top-full z-30 max-h-[80vh] overflow-y-auto border-b border-divider bg-page px-4 py-2 shadow-sm">
           {items.map((i) => (
             <li key={i.href}>
-              <Link href={i.href} onClick={() => setOpen(false)} className="block py-3 text-lg">
+              <Link href={i.href} onClick={() => setOpen(false)} className={i.nested ? "block py-2 ps-5 text-ink/80" : "block py-3 text-lg"}>
                 {i.label}
               </Link>
             </li>

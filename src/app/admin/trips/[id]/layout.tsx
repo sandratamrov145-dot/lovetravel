@@ -20,7 +20,7 @@ export default async function TripAdminLayout({ children, params }: LayoutProps<
       </p>
       <TripTabs
         base={`/admin/trips/${id}`}
-        labels={[t.tabs.content, t.tabs.departures, t.tabs.translate, t.tabs.preview]}
+        labels={[t.tabs.content, t.tabs.departures, t.tabs.catalog, t.tabs.translate, t.tabs.preview]}
       />
       <div className="mt-6">{children}</div>
     </div>

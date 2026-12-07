@@ -15,6 +15,11 @@ export function errorMessage(t: AdminDictionary, code: string): string {
     required: t.tr.required,
     noDraft: t.tr.noDraft,
     problems: t.tr.problems,
+    hasChildren: t.errors.hasChildren,
+    parent: t.errors.parent,
+    coords: t.errors.coords,
+    inUse: t.errors.inUse,
+    invalid: t.errors.invalid,
   };
   return map[code] ?? t.common.error;
 }

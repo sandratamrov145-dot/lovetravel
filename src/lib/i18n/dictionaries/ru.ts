@@ -16,6 +16,9 @@ const seatsRu = (n: number) => {
   return `Осталось ${n} мест`;
 };
 
+/** Russian plural of «день». */
+const ruDays = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? "день" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "дня" : "дней");
+
 const ru: Dictionary = {
   meta: {
     description: "Путешествия, созданные Эвелиной: маршруты, даты, отели и цены.",
@@ -60,6 +63,54 @@ const ru: Dictionary = {
     talkToEvelina: "Написать Эвелине",
     changesNote: "Маршрут и отели могут отличаться в разные даты.",
     selectDeparture: "Выберите дату",
+  },
+  catalog: {
+    allIn: (name: string) => `Все туры: ${name}`,
+    sortLabel: "Сортировка",
+    sort: {
+      default: "Рекомендуемые",
+      "price-asc": "Цена: по возрастанию",
+      "price-desc": "Цена: по убыванию",
+      "nights-asc": "Ночей: сначала меньше",
+      "nights-desc": "Ночей: сначала больше",
+    },
+    priceKind: "Сравнивать",
+    single: "Цену за человека",
+    couple: "Цену за пару",
+    apply: "Применить",
+    subcategories: "Смотрите также",
+    empty: "Здесь пока нет туров.",
+    regions: "Регионы и темы",
+  },
+  search: {
+    title: "Поиск туров",
+    destination: "Направление",
+    destinationPlaceholder: "Куда хотите поехать?",
+    from: "С",
+    to: "По",
+    party: "Путешественников",
+    submit: "Найти",
+    clear: "Сбросить",
+    suggested: "Популярные направления",
+    allDestinations: "Все направления",
+    recommended: "Рекомендуемые туры",
+    kind: { country: "Страна", region: "Регион", city: "Город" },
+    results: "Доступные туры",
+    upcoming: "Все ближайшие туры",
+    alternatives: "Нет тура, который подходит по всем параметрам. Вот самые близкие варианты:",
+    full: "Даты без мест",
+    fullHint: "На эти даты мест нет. Запишитесь в лист ожидания, и Эвелина свяжется с вами, если место освободится.",
+    earlier: (days: number) => `На ${days} ${ruDays(days)} раньше ваших дат`,
+    later: (days: number) => `На ${days} ${ruDays(days)} позже ваших дат`,
+    nearby: (km: number, place: string) => `Рядом с вашим направлением: ${place}, примерно ${km} км`,
+    moreDates: (n: number) => `Ещё подходящих дат: ${n}`,
+    noResults: "Пока нет тура, который подходит под этот запрос.",
+    notifyCta: "Сообщите мне, когда появится подходящий тур",
+    errors: {
+      invertedRange: "Дата окончания раньше даты начала.",
+      invalidDate: "Проверьте даты.",
+      invalidParty: "Укажите число путешественников (1 или больше).",
+    },
   },
   common: {
     comingSoon: "Страница в разработке.",

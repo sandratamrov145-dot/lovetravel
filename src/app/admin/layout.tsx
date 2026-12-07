@@ -25,16 +25,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <Link href="/admin/trips" className="font-semibold" lang="en" dir="ltr">
                 Love Travel
               </Link>
-              <nav className="flex gap-4 text-sm">
-                <Link href="/admin/trips" className="hover:text-action">
-                  {t.nav.trips}
-                </Link>
-                <Link href="/admin/hotels" className="hover:text-action">
-                  {t.nav.hotels}
-                </Link>
-                <Link href="/admin/glossary" className="hover:text-action">
-                  {t.nav.glossary}
-                </Link>
+              <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                {(
+                  [
+                    ["/admin/trips", t.nav.trips],
+                    ["/admin/categories", t.nav.categories],
+                    ["/admin/destinations", t.nav.destinations],
+                    ["/admin/hotels", t.nav.hotels],
+                    ["/admin/glossary", t.nav.glossary],
+                    ["/admin/settings", t.nav.settings],
+                  ] as const
+                ).map(([href, label]) => (
+                  <Link key={href} href={href} className="hover:text-action">
+                    {label}
+                  </Link>
+                ))}
                 <a href="/" target="_blank" className="hover:text-action">
                   {t.nav.site} ↗
                 </a>

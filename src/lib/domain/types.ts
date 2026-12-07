@@ -129,3 +129,46 @@ export interface Departure {
   flights: FlightSegment[];
   baggage: Partial<Record<FlightDirection, Localized>>;
 }
+
+// ───────── catalog structure (spec "קטגוריות וניווט", "חיפוש טיולים") ─────────
+
+export interface Category {
+  id: string;
+  slug: string;
+  parentId: string | null;
+  name: Localized;
+  order: number;
+  visible: boolean;
+}
+
+/** A trip in a category, with that category's own manual order and pin. */
+export interface TripCategoryLink {
+  tripId: string;
+  categoryId: string;
+  order: number;
+  pinned: boolean;
+}
+
+export type DestinationKind = "country" | "region" | "city";
+
+export interface Destination {
+  id: string;
+  parentId: string | null;
+  kind: DestinationKind;
+  name: Localized;
+  /** Other spellings in any language used for matching ("פריז", "Париж", "Paris"). */
+  aliases: string[];
+  keywords: string[];
+  lat: number | null;
+  lng: number | null;
+}
+
+export interface SearchSettings {
+  /** Alternatives: max distance from the requested destination, km. null = no nearby alternatives. */
+  maxDistanceKm: number | null;
+  /** Alternatives: max shift from the vacation window, weeks. null = no date alternatives. */
+  maxWeekShift: number | null;
+}
+
+/** Value of 1 unit of each currency in ILS. Used for sorting only, never shown. A missing rate sorts last. */
+export type FxToIls = Partial<Record<Currency, number>>;

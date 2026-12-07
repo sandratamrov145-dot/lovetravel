@@ -4,7 +4,7 @@
 
 import { createHash } from "node:crypto";
 import postgres from "postgres";
-import { categories, departures, hotels, tripCategories, trips } from "../src/lib/data/sample";
+import { categories, departures, destinations, fxToIls, hotels, searchSettings, searchSuggestions, tripCategories, trips } from "../src/lib/data/sample";
 import { extractSegments, hashText, type TripDoc } from "../src/lib/content/tripDoc";
 import type { Localized } from "../src/lib/domain/types";
 
@@ -32,8 +32,27 @@ async function main() {
     }
 
     for (const c of categories) {
-      await tx`insert into category (id, parent_id, slug, name) values (
-        ${uid(c.id)}, ${"parentId" in c && c.parentId ? uid(c.parentId) : null}, ${c.slug}, ${tx.json(c.name)})`;
+      await tx`insert into category (id, parent_id, slug, name, sort_order, visible) values (
+        ${uid(c.id)}, ${c.parentId ? uid(c.parentId) : null}, ${c.slug}, ${tx.json(c.name)}, ${c.order}, ${c.visible})`;
+    }
+
+    for (const d of destinations) {
+      await tx`insert into destination (id, parent_id, kind, name, aliases, keywords, lat, lng) values (
+        ${uid(d.id)}, ${d.parentId ? uid(d.parentId) : null}, ${d.kind}, ${tx.json(d.name)}, ${d.aliases}, ${d.keywords}, ${d.lat}, ${d.lng})`;
+    }
+
+    await tx`insert into site_settings (id, search_max_distance_km, search_max_week_shift)
+             values (true, ${searchSettings.maxDistanceKm}, ${searchSettings.maxWeekShift})
+             on conflict (id) do update set search_max_distance_km = excluded.search_max_distance_km,
+               search_max_week_shift = excluded.search_max_week_shift`;
+    for (const cur of ["USD", "EUR"] as const) {
+      await tx`insert into exchange_rate (rate_date, currency, to_ils) values (current_date, ${cur}, ${fxToIls[cur]!})`;
+    }
+    for (const [i, id] of searchSuggestions.destinationIds.entries()) {
+      await tx`insert into display_item (area, item_type, ref_id, sort_order) values ('search_destinations', 'destination', ${uid(id)}, ${i + 1})`;
+    }
+    for (const [i, id] of searchSuggestions.tripIds.entries()) {
+      await tx`insert into display_item (area, item_type, ref_id, sort_order) values ('search_trips', 'trip', ${uid(id)}, ${i + 1})`;
     }
 
     for (const h of hotels) {
@@ -46,6 +65,9 @@ async function main() {
       const tripId = uid(t.id);
       await tx`insert into trip (id, slug, status, walking_level, flights_included)
                values (${tripId}, ${t.slug}, ${t.status}, ${t.walkingLevel}, ${t.flightsIncluded})`;
+      for (const destId of t.destinationIds) {
+        await tx`insert into trip_destination (trip_id, destination_id) values (${tripId}, ${uid(destId)})`;
+      }
       for (const tc of tripCategories.filter((x) => x.tripId === t.id)) {
         await tx`insert into trip_category (trip_id, category_id, sort_order, pinned)
                  values (${tripId}, ${uid(tc.categoryId)}, ${tc.order}, ${tc.pinned})`;

@@ -16,14 +16,21 @@ export default function TripCard({
   hotels,
   locale,
   t,
+  forced,
 }: {
   trip: Trip;
   departures: Departure[];
   hotels: Hotel[];
   locale: Locale;
   t: Dictionary;
+  /** Search results: the matching departure, a line explaining how it differs, and the other matching dates. */
+  forced?: { departure: Departure; note?: string; moreLabel?: string };
 }) {
-  const pick = trip.status === "planning" ? { departure: null, allFull: false, moreCount: 0 } : cardDeparture(departures);
+  const pick = forced
+    ? { departure: forced.departure, allFull: false, moreCount: 0 }
+    : trip.status === "planning"
+      ? { departure: null, allFull: false, moreCount: 0 }
+      : cardDeparture(departures);
   const r = resolveTrip(trip, pick.departure, hotels, locale);
   const base = `/${locale}/trips/${trip.slug}`;
   const href = pick.departure ? `${base}?departure=${pick.departure.id}` : base;
@@ -54,6 +61,12 @@ export default function TripCard({
             {pick.moreCount > 0 && (
               <Link href={`${base}#departures`} className="relative z-10 text-action underline underline-offset-4">
                 {t.trips.allDates}
+              </Link>
+            )}
+            {forced?.note && <p className="mt-1 rounded bg-accent/10 px-2 py-1 text-accent">{forced.note}</p>}
+            {forced?.moreLabel && (
+              <Link href={`${base}#departures`} className="relative z-10 text-action underline underline-offset-4">
+                {forced.moreLabel}
               </Link>
             )}
             {pick.allFull && <p className="mt-1 font-medium">{t.trips.allFull}</p>}
