@@ -1,16 +1,21 @@
 import Link from "next/link";
+import Notice from "@/components/admin/Notice";
 import { adminContext } from "@/lib/admin/context";
+import { departureCounts } from "@/lib/admin/leadsStore";
 import { listDepartures } from "@/lib/admin/store";
+import NewDepartureNotice from "./NewDepartureNotice";
 import { formatMoney } from "@/lib/domain/format";
 import { createDepartureAction, duplicateDepartureAction } from "../../../actions";
 
-export default async function DeparturesPage({ params }: PageProps<"/admin/trips/[id]/departures">) {
+export default async function DeparturesPage({ params, searchParams }: PageProps<"/admin/trips/[id]/departures">) {
   const { t } = await adminContext();
   const { id } = await params;
-  const deps = await listDepartures(id);
+  const sp = await searchParams;
+  const [deps, counts] = await Promise.all([listDepartures(id), departureCounts(id)]);
 
   return (
     <div className="space-y-4">
+      <Notice t={t} sp={sp} extra={{ noticeSent: t.notice.sent }} />
       <p className="text-sm text-ink/70">{t.deps.liveNote}</p>
       <ul className="divide-y divide-divider rounded-lg border border-divider bg-white/60">
         {deps.map((d) => (
@@ -29,6 +34,9 @@ export default async function DeparturesPage({ params }: PageProps<"/admin/trips
               {d.price_single !== null && formatMoney(d.price_single, d.currency, "en")}
               {d.price_couple !== null && ` · ${formatMoney(d.price_couple, d.currency, "en")}`}
             </span>
+            <Link href={`/admin/trips/${id}/departures/${d.id}/waitlist`} className="text-action underline underline-offset-4">
+              {t.wait.people} ({counts.get(d.id)?.waiting ?? 0} · {counts.get(d.id)?.registered ?? 0})
+            </Link>
             <form action={duplicateDepartureAction} className="ms-auto">
               <input type="hidden" name="tripId" value={id} />
               <input type="hidden" name="departureId" value={d.id} />
@@ -41,6 +49,7 @@ export default async function DeparturesPage({ params }: PageProps<"/admin/trips
         <input type="hidden" name="tripId" value={id} />
         <button className="rounded-md bg-action px-4 py-2 text-white">{t.deps.new}</button>
       </form>
+      <NewDepartureNotice tripId={id} departures={deps} selected={typeof sp.departureId === "string" ? sp.departureId : undefined} />
     </div>
   );
 }

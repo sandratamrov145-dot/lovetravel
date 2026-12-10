@@ -31,8 +31,16 @@ Next.js 16 (App Router, `src/proxy.ts` instead of middleware) · Tailwind 4 · S
   Site structure (categories, destinations, thresholds, FX, suggestions) loads via `loadSiteStructure()`.
   Catalog admin: `src/app/admin/catalogActions.ts` → `src/lib/admin/catalogStore.ts`.
 
+- Leads & inventory (spec §5–6): seat rules are pure in `src/lib/domain/inventory.ts`; DB commands in
+  `src/lib/inventory/store.ts` lock the departure row, are idempotent by `request_id` (forms carry a fresh UUID),
+  expire due holds against server time, and queue ONE `seats_freed` alert when seats free up on a full departure
+  with waiters. Public forms → `src/app/[lang]/leadActions.ts` (validation `src/lib/leads/validate.ts`, honeypot,
+  rate limit). Email goes through the `outbox` table only (`src/lib/mail/`), never inline with the save.
+  Admin: `src/app/admin/leadActions.ts` → `src/lib/admin/leadsStore.ts`. Tests on a real DB: `TEST_DATABASE_URL`.
+
 ## Commands
 `npm run dev` · `npm test` · `npm run build` · `npx eslint src`
 Schema: `supabase/migrations/`. Local DB + seed: `DATABASE_URL=… scripts/db-reset-local.sh`.
 Env: `DATABASE_URL`, `GOOGLE_TRANSLATE_API_KEY` (preferred) or `ANTHROPIC_API_KEY`; neither → manual translation;
-`TRANSLATOR=mock` for tests; `ADMIN_SESSION_SECRET`, `ADMIN_DEV_LOGIN`.
+`TRANSLATOR=mock` for tests; `ADMIN_SESSION_SECRET`, `ADMIN_DEV_LOGIN`; `RESEND_API_KEY` + `MAIL_FROM` (else mail waits
+in the outbox), `MAIL=mock` for tests; `SITE_URL`; `CRON_SECRET` for `/api/cron`; `TEST_DATABASE_URL` for DB tests.

@@ -368,8 +368,9 @@ create table inventory_change (
 create table outbox (
   id uuid primary key default gen_random_uuid(),
   dedupe_key text not null unique,   -- one job per recipient × message type × event
-  kind text not null,
+  kind text not null,                -- lead_alert / traveler_confirm / seats_freed / new_departure
   recipient text not null,
+  locale locale_code not null,       -- language of the message
   payload jsonb not null,
   attempts integer not null default 0,
   sent_at timestamptz,

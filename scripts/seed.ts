@@ -4,7 +4,7 @@
 
 import { createHash } from "node:crypto";
 import postgres from "postgres";
-import { categories, departures, destinations, fxToIls, hotels, searchSettings, searchSuggestions, tripCategories, trips } from "../src/lib/data/sample";
+import { categories, contact as sampleContact, departures, destinations, fxToIls, hotels, searchSettings, searchSuggestions, tripCategories, trips } from "../src/lib/data/sample";
 import { extractSegments, hashText, type TripDoc } from "../src/lib/content/tripDoc";
 import type { Localized } from "../src/lib/domain/types";
 
@@ -41,10 +41,12 @@ async function main() {
         ${uid(d.id)}, ${d.parentId ? uid(d.parentId) : null}, ${d.kind}, ${tx.json(d.name)}, ${d.aliases}, ${d.keywords}, ${d.lat}, ${d.lng})`;
     }
 
-    await tx`insert into site_settings (id, search_max_distance_km, search_max_week_shift)
-             values (true, ${searchSettings.maxDistanceKm}, ${searchSettings.maxWeekShift})
+    // TEST contact details (example.test / a 050-000 number never reach real people).
+    await tx`insert into site_settings (id, search_max_distance_km, search_max_week_shift, notify_primary_email, whatsapp_number, contact_email)
+             values (true, ${searchSettings.maxDistanceKm}, ${searchSettings.maxWeekShift}, 'evelina@example.test', ${sampleContact.whatsapp}, ${sampleContact.email})
              on conflict (id) do update set search_max_distance_km = excluded.search_max_distance_km,
-               search_max_week_shift = excluded.search_max_week_shift`;
+               search_max_week_shift = excluded.search_max_week_shift, notify_primary_email = excluded.notify_primary_email,
+               whatsapp_number = excluded.whatsapp_number, contact_email = excluded.contact_email`;
     for (const cur of ["USD", "EUR"] as const) {
       await tx`insert into exchange_rate (rate_date, currency, to_ils) values (current_date, ${cur}, ${fxToIls[cur]!})`;
     }

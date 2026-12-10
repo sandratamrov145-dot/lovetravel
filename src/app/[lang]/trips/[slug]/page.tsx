@@ -4,6 +4,7 @@ import TripView from "@/components/TripView";
 import { getTripEntryBySlug } from "@/lib/data/repository";
 import { cardDeparture, resolveTrip, upcomingDepartures } from "@/lib/domain/resolve";
 import { isLocale, locales } from "@/lib/i18n";
+import { loadContactDetails } from "@/lib/leads/store";
 
 type Props = PageProps<"/[lang]/trips/[slug]">;
 
@@ -33,8 +34,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   };
 }
 
-// The full design (sticky contact bar, "open all days", contact dialog, PDF, share) comes in steps 3–5.
+// The full design (sticky contact bar, "open all days", PDF, share) comes in step 5.
 export default async function TripPage(props: Props) {
   const { lang, trip, upcoming, selected, r } = await load(props);
-  return <TripView lang={lang} r={r} upcoming={upcoming} selectedId={selected?.id ?? null} base={`/${lang}/trips/${trip.slug}`} />;
+  return (
+    <TripView
+      lang={lang}
+      r={r}
+      upcoming={upcoming}
+      selectedId={selected?.id ?? null}
+      base={`/${lang}/trips/${trip.slug}`}
+      contact={await loadContactDetails()}
+    />
+  );
 }

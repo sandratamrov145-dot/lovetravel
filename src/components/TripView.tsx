@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PriceList from "@/components/PriceList";
+import TripContact, { type ContactDetails } from "@/components/TripContact";
 import type { Departure } from "@/lib/domain/types";
 import { publicAvailability, type ResolvedTrip } from "@/lib/domain/resolve";
 import { formatDateRange, formatLocalTime } from "@/lib/domain/format";
@@ -15,12 +16,17 @@ export default function TripView({
   upcoming,
   selectedId,
   base,
+  contact,
+  preview,
 }: {
   lang: Locale;
   r: ResolvedTrip;
   upcoming: Departure[];
   selectedId: string | null;
   base: string;
+  contact: ContactDetails;
+  /** Admin preview: forms are shown but cannot be sent. */
+  preview?: boolean;
 }) {
   const t = getDictionary(lang);
   const dep = r.departure;
@@ -81,6 +87,8 @@ export default function TripView({
             </ul>
           </section>
         )}
+
+        <TripContact lang={lang} r={r} upcoming={upcoming} contact={contact} preview={preview} />
 
         <p className="mt-6 text-lg">{r.description}</p>
         <p className="mt-2 text-sm text-ink/70">{t.trips.changesNote}</p>

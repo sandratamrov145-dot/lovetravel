@@ -28,6 +28,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 {(
                   [
+                    ["/admin/leads", t.nav.leads],
                     ["/admin/trips", t.nav.trips],
                     ["/admin/categories", t.nav.categories],
                     ["/admin/destinations", t.nav.destinations],

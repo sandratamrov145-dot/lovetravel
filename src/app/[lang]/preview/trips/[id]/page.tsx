@@ -6,6 +6,7 @@ import { loadTripForPreview } from "@/lib/content/store";
 import { hasDatabase } from "@/lib/db";
 import { cardDeparture, resolveTrip, upcomingDepartures } from "@/lib/domain/resolve";
 import { isLocale } from "@/lib/i18n";
+import { loadContactDetails } from "@/lib/leads/store";
 
 // Draft preview for admins (spec: preview in every language and departure before publishing).
 // Shows the working draft texts and unpublished departures through the same TripView travelers see.
@@ -32,6 +33,8 @@ export default async function TripPreviewPage({ params, searchParams }: PageProp
       upcoming={upcoming}
       selectedId={selected?.id ?? null}
       base={`/${lang}/preview/trips/${id}`}
+      contact={await loadContactDetails()}
+      preview
     />
   );
 }

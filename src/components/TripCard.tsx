@@ -76,9 +76,12 @@ export default function TripCard({
         <div className="mt-auto">
           {dep && !pick.allFull && <PriceList prices={dep.prices} locale={locale} t={t} />}
           {(pick.allFull || trip.status === "planning") && (
-            <span className="mt-2 inline-block rounded bg-action px-3 py-2 text-sm text-white">
+            <Link
+              href={pick.allFull ? `${href}#waitlist` : `${base}#notify`}
+              className="relative z-10 mt-2 inline-block rounded bg-action px-3 py-2 text-sm text-white hover:bg-action/90"
+            >
               {pick.allFull ? t.trips.joinWaitlist : t.home.notifyWhenOpen}
-            </span>
+            </Link>
           )}
         </div>
       </div>

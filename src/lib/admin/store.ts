@@ -9,6 +9,7 @@ import { extractSegments, hashText, TARGET_LOCALES, type DocDeparture, type Targ
 import { planTranslation, publishProblems } from "@/lib/content/translation";
 import { getTranslator, translateInBatches, type GlossaryTerm } from "@/lib/content/translator";
 import type { Currency, FlightDirection, TripStatus } from "@/lib/domain/types";
+import { alertIfWaiting } from "@/lib/inventory/store";
 
 type Tx = postgres.TransactionSql;
 type Json = postgres.JSONValue;
@@ -182,8 +183,11 @@ export async function saveDeparture(tripId: string, depId: string, input: Depart
   if (input.startDate && input.endDate && input.endDate < input.startDate) throw new ValidationError("invalidDates");
   if (input.published && (!input.startDate || !input.endDate)) throw new ValidationError("needDates");
   await db().begin(async (tx) => {
-    const [cur] = await tx<{ version: number; available: number | null }[]>`
-      select version, available from departure where id = ${depId} and trip_id = ${tripId} for update`;
+    const [cur] = await tx<
+      { id: string; trip_id: string; version: number; available: number | null; registration_state: "open" | "full"; start_date: string | null; end_date: string | null }[]
+    >`
+      select id, trip_id, version, available, registration_state, start_date, end_date
+      from departure where id = ${depId} and trip_id = ${tripId} for update`;
     if (!cur) throw new ValidationError("departure");
     if (cur.version !== input.expectedVersion) throw new ConflictError();
     await tx`
@@ -193,9 +197,13 @@ export async function saveDeparture(tripId: string, depId: string, input: Depart
         available = ${input.available}, show_available = ${input.showAvailable}, version = version + 1
       where id = ${depId}`;
     // A manual seat correction is logged; it never creates a registration (spec "תיקון יתרה ידני").
+    // Freed seats on a full departure stay closed and alert the admins when someone waits for it.
     if (input.available !== cur.available && input.available !== null) {
-      await tx`insert into inventory_change (departure_id, request_id, action, delta, admin_id)
-               values (${depId}, ${randomUUID()}, 'adjust', ${input.available - (cur.available ?? 0)}, ${adminId})`;
+      const delta = input.available - (cur.available ?? 0);
+      const [change] = await tx<{ id: string }[]>`
+        insert into inventory_change (departure_id, request_id, action, delta, admin_id)
+        values (${depId}, ${randomUUID()}, 'adjust', ${delta}, ${adminId}) returning id`;
+      await alertIfWaiting(tx, cur, delta, change.id);
     }
     await tx`delete from flight_segment where departure_id = ${depId}`;
     const order: Record<FlightDirection, number> = { outbound: 0, return: 0 };

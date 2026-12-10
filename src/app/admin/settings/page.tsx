@@ -4,12 +4,20 @@ import { getSearchAdminSettings } from "@/lib/admin/catalogStore";
 import { adminContext } from "@/lib/admin/context";
 import { listAdminTrips } from "@/lib/admin/store";
 import { loadSiteStructure } from "@/lib/content/store";
+import { db } from "@/lib/db";
 import { saveRateAction, saveSearchSettingsAction, suggestionAction } from "../catalogActions";
+import { saveContactSettingsAction } from "../leadActions";
 
 export default async function SettingsPage({ searchParams }: PageProps<"/admin/settings">) {
   const { admin, t } = await adminContext();
   const sp = await searchParams;
-  const [s, site, trips] = await Promise.all([getSearchAdminSettings(), loadSiteStructure(), listAdminTrips()]);
+  const [s, site, trips, [contact]] = await Promise.all([
+    getSearchAdminSettings(),
+    loadSiteStructure(),
+    listAdminTrips(),
+    db()<{ notify_primary_email: string | null; notify_extra_email: string | null; whatsapp_number: string | null; contact_email: string | null }[]>`
+      select notify_primary_email, notify_extra_email, whatsapp_number, contact_email from site_settings`,
+  ]);
   const loc = admin.uiLocale;
   const input = "rounded border border-divider bg-white px-3 py-2 text-sm";
   const destName = new Map(site.destinations.map((d) => [d.id, d.name[loc]]));
@@ -68,6 +76,31 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
     <div className="space-y-6">
       <h1 className="text-3xl font-semibold">{t.settings.title}</h1>
       <Notice t={t} sp={sp} />
+
+      <section className="max-w-2xl space-y-3 rounded-lg border border-divider bg-white/60 p-4">
+        <h2 className="text-lg font-semibold">{t.settings.contactTitle}</h2>
+        <p className="text-sm text-ink/70">{t.settings.notifyHint}</p>
+        <form action={saveContactSettingsAction} className="grid gap-3 sm:grid-cols-2">
+          {(
+            [
+              ["notifyPrimary", t.settings.notifyPrimary, contact?.notify_primary_email, "email"],
+              ["notifyExtra", t.settings.notifyExtra, contact?.notify_extra_email, "email"],
+              ["whatsapp", t.settings.whatsapp, contact?.whatsapp_number, "tel"],
+              ["contactEmail", t.settings.contactEmail, contact?.contact_email, "email"],
+            ] as const
+          ).map(([name, label, value, type]) => (
+            <label key={name} className="grid gap-1 text-sm">
+              {label}
+              <input name={name} type={type} dir="ltr" defaultValue={value ?? ""} className={input} />
+            </label>
+          ))}
+          <div className="sm:col-span-2">
+            <button className="rounded-md bg-action px-4 py-2 text-sm text-white">{t.common.save}</button>
+          </div>
+        </form>
+      </section>
+
+      <h2 className="pt-2 text-2xl font-semibold">{t.settings.searchTitle}</h2>
 
       <section className="max-w-2xl space-y-3 rounded-lg border border-divider bg-white/60 p-4">
         <h2 className="text-lg font-semibold">{t.settings.thresholds}</h2>

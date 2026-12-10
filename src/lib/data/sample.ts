@@ -54,6 +54,9 @@ export const searchSuggestions = {
   tripIds: ["trip-alsace", "trip-tuscany"],
 };
 
+/** TEST contact details for the WhatsApp / email links (not real). */
+export const contact = { whatsapp: "972500000000", email: "evelina@example.test" };
+
 export const hotels: Hotel[] = [
   {
     id: "hotel-colmar",

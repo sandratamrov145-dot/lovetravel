@@ -37,6 +37,9 @@ export default async function DeparturePage({ params, searchParams }: PageProps<
           <input type="hidden" name="state" value={full ? "open" : "full"} />
           <button className="rounded border border-divider px-3 py-1 text-sm hover:bg-white">{full ? t.deps.reopen : t.deps.markFull}</button>
         </form>
+        <Link href={`/admin/trips/${id}/departures/${depId}/waitlist`} className="ms-auto text-sm text-action underline underline-offset-4">
+          {t.wait.people}
+        </Link>
         {full && <p className="w-full text-xs text-ink/70">{t.deps.reopenNote}</p>}
       </section>
 

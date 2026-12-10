@@ -20,6 +20,16 @@ export function errorMessage(t: AdminDictionary, code: string): string {
     coords: t.errors.coords,
     inUse: t.errors.inUse,
     invalid: t.errors.invalid,
+    seatsUnknown: t.errors.seatsUnknown,
+    notEnoughSeats: t.errors.notEnoughSeats,
+    invalidQuantity: t.errors.invalidQuantity,
+    increaseNotAllowed: t.errors.increaseNotAllowed,
+    alreadyHeld: t.errors.alreadyHeld,
+    notFound: t.errors.notFound,
+    waitNeeds: t.errors.waitNeeds,
+    noRecipients: t.errors.noRecipients,
+    email: t.errors.email,
+    phone: t.errors.phone,
   };
   return map[code] ?? t.common.error;
 }
